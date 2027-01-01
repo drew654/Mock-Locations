@@ -1,9 +1,6 @@
 package com.drew654.mocklocations.presentation.settings_screen
 
 import android.content.Intent
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,16 +22,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.core.net.toUri
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.drew654.mocklocations.BuildConfig
 import com.drew654.mocklocations.R
-import com.drew654.mocklocations.presentation.MockLocationsViewModel
+import com.drew654.mocklocations.domain.model.LocationAccuracyLevel
+import com.drew654.mocklocations.domain.model.MapStyle
+import com.drew654.mocklocations.domain.model.SettingsState
 import com.drew654.mocklocations.presentation.Screen
 import com.drew654.mocklocations.presentation.settings_screen.components.LocationAccuracyLevelDialog
 import com.drew654.mocklocations.presentation.settings_screen.components.LocationUpdateDelayDialog
@@ -43,41 +40,100 @@ import com.drew654.mocklocations.presentation.settings_screen.components.ResetSe
 import com.drew654.mocklocations.presentation.settings_screen.components.SwitchRow
 import com.drew654.mocklocations.presentation.settings_screen.components.TextRow
 import com.drew654.mocklocations.presentation.toTrimmedString
+import com.drew654.mocklocations.presentation.ui.theme.DayNightDevicePreviews
+import com.drew654.mocklocations.presentation.ui.theme.DeviceThemePreview
+
+@Composable
+fun SettingsScreen(
+    viewModel: SettingsViewModel = hiltViewModel(),
+    navController: NavController
+) {
+    val state by viewModel.state.collectAsState()
+
+    SettingsContent(
+        state = state,
+        onBack = {
+            navController.popBackStack()
+        },
+        setBuildRouteOnRoad = { newValue ->
+            viewModel.setIsBuildRouteOnRoads(newValue)
+        },
+        setIsUsingCrosshairs = { newValue ->
+            viewModel.setIsUsingCrosshairs(newValue)
+        },
+        setClearRouteOnStop = { newValue ->
+            viewModel.setClearRouteOnStop(newValue)
+        },
+        setIsCameraFollowingMockedLocation = { newValue ->
+            viewModel.setIsCameraFollowingMockedLocation(newValue)
+        },
+        setIsGoingToWaitAtRouteFinish = { newValue ->
+            viewModel.setIsGoingToWaitAtRouteFinish(newValue)
+        },
+        setIsShowingMapStyleDialog = { newValue ->
+            viewModel.setIsShowingMapStyleDialog(newValue)
+        },
+        setIsShowingLocationAccuracyLevelDialog = { newValue ->
+            viewModel.setIsShowingLocationAccuracyDialog(newValue)
+        },
+        setIsShowingLocationUpdateDelayDialog = { newValue ->
+            viewModel.setIsShowingLocationUpdateDelayDialog(newValue)
+        },
+        onConfigureExpandedControlsClicked = {
+            navController.navigate(Screen.ExpandedControlsConfiguration.route)
+        },
+        onExportSettingsClicked = {
+            navController.navigate(Screen.ExportSettings.route)
+        },
+        onImportSettingsClicked = {
+            navController.navigate(Screen.ImportSettings.route)
+        },
+        setIsShowingResetSettingsDialog = { newValue ->
+            viewModel.setIsShowingResetSettingsDialog(newValue)
+        },
+        onMapStyleSelected = { newValue ->
+            viewModel.setMapStyle(newValue)
+        },
+        onLocationAccuracyLevelSelected = { newValue ->
+            viewModel.setLocationAccuracyLevel(newValue)
+        },
+        onLocationUpdateDelaySelected = { newValue ->
+            viewModel.setLocationUpdateDelay(newValue)
+        },
+        onResetSettingsToDefault = {
+            viewModel.resetSettingsToDefault()
+        },
+        onManageRoutesClicked = {
+            navController.navigate(Screen.ManageRoutes.route)
+        }
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(
-    viewModel: MockLocationsViewModel,
-    navController: NavController
+internal fun SettingsContent(
+    state: SettingsState,
+    onBack: () -> Unit = { },
+    setBuildRouteOnRoad: (Boolean) -> Unit = { },
+    setIsUsingCrosshairs: (Boolean) -> Unit = { },
+    setClearRouteOnStop: (Boolean) -> Unit = { },
+    setIsCameraFollowingMockedLocation: (Boolean) -> Unit = { },
+    setIsGoingToWaitAtRouteFinish: (Boolean) -> Unit = { },
+    setIsShowingMapStyleDialog: (Boolean) -> Unit = { },
+    setIsShowingLocationAccuracyLevelDialog: (Boolean) -> Unit = { },
+    setIsShowingLocationUpdateDelayDialog: (Boolean) -> Unit = { },
+    onConfigureExpandedControlsClicked: () -> Unit = { },
+    onExportSettingsClicked: () -> Unit = { },
+    onImportSettingsClicked: () -> Unit = { },
+    setIsShowingResetSettingsDialog: (Boolean) -> Unit = { },
+    onMapStyleSelected: (MapStyle?) -> Unit = { },
+    onLocationAccuracyLevelSelected: (LocationAccuracyLevel) -> Unit = { },
+    onLocationUpdateDelaySelected: (Float) -> Unit = { },
+    onResetSettingsToDefault: () -> Unit = { },
+    onManageRoutesClicked: () -> Unit = { }
 ) {
-    val mockControlState by viewModel.mockControlState.collectAsState()
-    val isBuildRouteOnRoads by viewModel.isBuildRoutesOnRoad.collectAsState()
-    val isUsingCrosshairs = mockControlState.isUsingCrosshairs
-    val clearPointsOnStop by viewModel.clearRouteOnStop.collectAsState()
-    var isShowingMapStylesDialog by rememberSaveable { mutableStateOf(false) }
-    var isShowingLocationAccuracyLevelDialog by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
     val scrollState = rememberScrollState()
-    val mapStyle by viewModel.mapStyle.collectAsState()
-    val locationAccuracyLevel by viewModel.locationAccuracyLevel.collectAsState()
-    val locationUpdateDelay by viewModel.locationUpdateDelay.collectAsState()
-    var isShowingLocationUpdateDelayDialog by rememberSaveable { mutableStateOf(false) }
-    val isCameraFollowingMockedLocation by viewModel.isCameraFollowingMockedLocation.collectAsState()
-    val isGoingToWaitAtRouteFinish by viewModel.isGoingToWaitAtRouteFinish.collectAsState()
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            viewModel.setImportUri(it)
-            val versionCode = viewModel.getVersionCodeFromUri()
-            if (versionCode > BuildConfig.VERSION_CODE) {
-                Toast.makeText(navController.context, "App version is out of date", Toast.LENGTH_SHORT).show()
-                viewModel.setImportUri(null)
-                return@let
-            }
-            navController.navigate(Screen.ImportSettings.route)
-        }
-    }
-    var isShowingResetSettingsDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier
@@ -94,8 +150,7 @@ fun SettingsScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            viewModel.setShouldFocusSearchBar(false)
-                            navController.popBackStack()
+                            onBack()
                         }
                     ) {
                         Icon(
@@ -117,83 +172,93 @@ fun SettingsScreen(
         ) {
             SwitchRow(
                 label = "Build route on roads",
-                checked = isBuildRouteOnRoads,
+                checked = state.isBuildRouteOnRoads,
                 onCheckedChange = {
-                    viewModel.setBuildRouteOnRoads(it)
-                }
+                    setBuildRouteOnRoad(it)
+                },
+                switchTestTag = "build_route_on_roads_switch"
             )
             SwitchRow(
                 label = "Use crosshairs",
-                checked = isUsingCrosshairs,
+                checked = state.isUsingCrosshairs,
                 onCheckedChange = {
-                    viewModel.setIsUsingCrosshairs(it)
-                }
+                    setIsUsingCrosshairs(it)
+                },
+                switchTestTag = "use_crosshairs_switch"
             )
             SwitchRow(
                 label = "Clear route on stop",
-                checked = clearPointsOnStop,
+                checked = state.clearPointsOnStop,
                 onCheckedChange = {
-                    viewModel.setClearRouteOnStop(it)
-                }
+                    setClearRouteOnStop(it)
+                },
+                switchTestTag = "clear_route_on_stop_switch"
             )
             SwitchRow(
                 label = "Camera follows mocked location",
-                checked = isCameraFollowingMockedLocation,
+                checked = state.isCameraFollowingMockedLocation,
                 onCheckedChange = {
-                    viewModel.setIsCameraFollowingMockedLocation(it)
-                    viewModel.setIsCameraCurrentlyFollowingMockedLocation(it)
-                }
+                    setIsCameraFollowingMockedLocation(it)
+                },
+                switchTestTag = "camera_follows_mocked_location_switch"
             )
             SwitchRow(
                 label = "Wait at the end of a route",
-                checked = isGoingToWaitAtRouteFinish,
+                checked = state.isGoingToWaitAtRouteFinish,
                 onCheckedChange = {
-                    viewModel.setIsGoingToWaitAtRouteFinish(it)
-                }
+                    setIsGoingToWaitAtRouteFinish(it)
+                },
+                switchTestTag = "wait_at_the_end_of_a_route_switch"
             )
             TextRow(
                 label = "Map style",
                 onClick = {
-                    isShowingMapStylesDialog = true
+                    setIsShowingMapStyleDialog(true)
                 },
-                value = mapStyle?.name ?: "Default"
+                value = state.mapStyle?.name ?: "Default"
             )
             TextRow(
                 label = "Location accuracy level",
                 onClick = {
-                    isShowingLocationAccuracyLevelDialog = true
+                    setIsShowingLocationAccuracyLevelDialog(true)
                 },
-                value = locationAccuracyLevel.name
+                value = state.locationAccuracyLevel.name
             )
             TextRow(
                 label = "Location update delay",
                 onClick = {
-                    isShowingLocationUpdateDelayDialog = true
+                    setIsShowingLocationUpdateDelayDialog(true)
                 },
-                value = "${locationUpdateDelay.toTrimmedString()} s"
+                value = "${state.locationUpdateDelay.toTrimmedString()} s"
             )
             TextRow(
                 label = "Configure expanded controls",
                 onClick = {
-                    navController.navigate(Screen.ExpandedControlsConfiguration.route)
+                    onConfigureExpandedControlsClicked()
+                }
+            )
+            TextRow(
+                label = "Manage routes",
+                onClick = {
+                    onManageRoutesClicked()
                 }
             )
             TextRow(
                 label = "Export settings",
                 onClick = {
-                    navController.navigate(Screen.ExportSettings.route)
+                    onExportSettingsClicked()
                 }
             )
             TextRow(
                 label = "Import settings",
                 onClick = {
-                    importLauncher.launch(arrayOf("application/json"))
+                    onImportSettingsClicked()
                 }
             )
             TextRow(
                 label = "Reset to default",
                 onClick = {
-                    isShowingResetSettingsDialog = true
+                    setIsShowingResetSettingsDialog(true)
                 }
             )
             TextRow(
@@ -203,7 +268,8 @@ fun SettingsScreen(
                         action = Intent.ACTION_VIEW
                         data = "https://github.com/drew654/Mock-Locations/blob/master/README.md".toUri()
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                        navController.context.startActivity(this)
+                    }.also {
+                        context.startActivity(it)
                     }
                 }
             )
@@ -214,7 +280,8 @@ fun SettingsScreen(
                         action = Intent.ACTION_VIEW
                         data = "https://github.com/drew654/Mock-Locations/blob/master/PRIVACY_POLICY.md".toUri()
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                        navController.context.startActivity(this)
+                    }.also {
+                        context.startActivity(it)
                     }
                 }
             )
@@ -222,42 +289,50 @@ fun SettingsScreen(
     }
 
     MapStyleDialog(
-        isVisible = isShowingMapStylesDialog,
-        onDismiss = { isShowingMapStylesDialog = false },
-        selectedStyle = mapStyle,
+        isVisible = state.isShowingMapStyleDialog,
+        onDismiss = { setIsShowingMapStyleDialog(false) },
+        selectedStyle = state.mapStyle,
         onStyleSelected = {
-            viewModel.setMapStyle(it)
-            isShowingMapStylesDialog = false
+            onMapStyleSelected(it)
         }
     )
 
     LocationAccuracyLevelDialog(
-        isVisible = isShowingLocationAccuracyLevelDialog,
-        onDismiss = { isShowingLocationAccuracyLevelDialog = false },
-        selectedLevel = locationAccuracyLevel,
+        isVisible = state.isShowingLocationAccuracyLevelDialog,
+        selectedLevel = state.locationAccuracyLevel,
+        onDismiss = { setIsShowingLocationAccuracyLevelDialog(false) },
         onLevelSelected = {
-            viewModel.setLocationAccuracyLevel(it)
-            isShowingLocationAccuracyLevelDialog = false
+            onLocationAccuracyLevelSelected(it)
         }
     )
 
     LocationUpdateDelayDialog(
-        isVisible = isShowingLocationUpdateDelayDialog,
-        onDismiss = { isShowingLocationUpdateDelayDialog = false },
-        locationUpdateDelay = locationUpdateDelay,
+        isVisible = state.isShowingLocationUpdateDelayDialog,
+        onDismiss = { setIsShowingLocationUpdateDelayDialog(false) },
+        locationUpdateDelay = state.locationUpdateDelay,
         onLocationUpdateDelayChanged = {
-            viewModel.setLocationUpdateDelay(it)
+            onLocationUpdateDelaySelected(it)
         }
     )
 
     ResetSettingsDialog(
-        isVisible = isShowingResetSettingsDialog,
+        isVisible = state.isShowingResetSettingsDialog,
         onConfirm = {
-            viewModel.resetSettingsToDefault()
-            isShowingResetSettingsDialog = false
+            onResetSettingsToDefault()
+            setIsShowingResetSettingsDialog(false)
         },
         onDismiss = {
-            isShowingResetSettingsDialog = false
+            setIsShowingResetSettingsDialog(false)
         }
     )
+}
+
+@DayNightDevicePreviews
+@Composable
+private fun SettingsScreenPreview() {
+    DeviceThemePreview {
+        SettingsContent(
+            state = SettingsState()
+        )
+    }
 }

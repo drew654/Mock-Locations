@@ -1,6 +1,5 @@
 package com.drew654.mocklocations.presentation.map_screen.components
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -9,24 +8,32 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.drew654.mocklocations.domain.model.MockControlAction
-import com.drew654.mocklocations.presentation.ui.theme.MockLocationsTheme
+import com.drew654.mocklocations.domain.model.MockControlState
+import com.drew654.mocklocations.domain.model.isAddPointEnabled
+import com.drew654.mocklocations.domain.model.isAddPointVisible
+import com.drew654.mocklocations.domain.model.isPauseEnabled
+import com.drew654.mocklocations.domain.model.isPauseVisible
+import com.drew654.mocklocations.domain.model.isResumeEnabled
+import com.drew654.mocklocations.domain.model.isResumeVisible
+import com.drew654.mocklocations.domain.model.isStartEnabled
+import com.drew654.mocklocations.domain.model.isStartVisible
+import com.drew654.mocklocations.domain.model.isStopEnabled
+import com.drew654.mocklocations.domain.model.isStopVisible
+import com.drew654.mocklocations.presentation.ui.theme.DayNightPreviews
+import com.drew654.mocklocations.presentation.ui.theme.ThemePreview
 
 @Composable
 fun PrimaryMockLocationControls(
-    visibleMockControlActions: Set<MockControlAction>,
-    enabledMockControlActions: Set<MockControlAction>,
-    onStart: () -> Unit,
-    onStop: () -> Unit,
-    onTogglePause: () -> Unit,
-    onAddCrosshairsPoint: () -> Unit,
-    modifier: Modifier = Modifier
+    mockControlState: MockControlState,
+    modifier: Modifier = Modifier,
+    onStart: () -> Unit = { },
+    onStop: () -> Unit = { },
+    onTogglePause: () -> Unit = { },
+    onAddCrosshairsPoint: () -> Unit = { }
 ) {
     Box(
         modifier = modifier
@@ -41,42 +48,42 @@ fun PrimaryMockLocationControls(
         Row(
             verticalAlignment = Alignment.Bottom
         ) {
-            if (MockControlAction.ADD_POINT in visibleMockControlActions) {
+            if (mockControlState.isAddPointVisible()) {
                 AddPointButton(
-                    onAddCrosshairsPoint = onAddCrosshairsPoint,
-                    enabledMockControlActions = enabledMockControlActions,
+                    onClick = onAddCrosshairsPoint,
+                    enabled = mockControlState.isAddPointEnabled(),
                     modifier = Modifier.padding(end = 12.dp, bottom = 12.dp)
                 )
             }
 
-            if (MockControlAction.RESUME in visibleMockControlActions) {
+            if (mockControlState.isResumeVisible()) {
                 ResumeMockingButton(
-                    onTogglePause = onTogglePause,
-                    enabledMockControlActions = enabledMockControlActions,
+                    onClick = onTogglePause,
+                    enabled = mockControlState.isResumeEnabled(),
                     modifier = Modifier.padding(end = 12.dp, bottom = 12.dp)
                 )
             }
 
-            if (MockControlAction.PAUSE in visibleMockControlActions) {
+            if (mockControlState.isPauseVisible()) {
                 PauseMockingButton(
-                    onTogglePause = onTogglePause,
-                    enabledMockControlActions = enabledMockControlActions,
+                    onClick = onTogglePause,
+                    enabled = mockControlState.isPauseEnabled(),
                     modifier = Modifier.padding(end = 12.dp, bottom = 12.dp)
                 )
             }
 
-            if (MockControlAction.START in visibleMockControlActions) {
+            if (mockControlState.isStartVisible()) {
                 StartMockingButton(
-                    onStart = onStart,
-                    enabledMockControlActions = enabledMockControlActions,
+                    onClick = onStart,
+                    enabled = mockControlState.isStartEnabled(),
                     modifier = Modifier.padding(bottom = 12.dp, end = 12.dp)
                 )
             }
 
-            if (MockControlAction.STOP in visibleMockControlActions) {
+            if (mockControlState.isStopVisible()) {
                 StopMockingButton(
-                    onStop = onStop,
-                    enabledMockControlActions = enabledMockControlActions,
+                    onClick = onStop,
+                    enabled = mockControlState.isStopEnabled(),
                     modifier = Modifier.padding(bottom = 12.dp, end = 12.dp)
                 )
             }
@@ -84,33 +91,12 @@ fun PrimaryMockLocationControls(
     }
 }
 
-@Preview(
-    name = "Light Mode",
-    showBackground = true
-)
-@Preview(
-    name = "Dark Mode",
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-    showBackground = true
-)
+@DayNightPreviews
 @Composable
 private fun PrimaryMockLocationControlsPreview() {
-    MockLocationsTheme {
-        Surface {
-            PrimaryMockLocationControls(
-                visibleMockControlActions = setOf(
-                    MockControlAction.START,
-                    MockControlAction.ADD_POINT
-                ),
-                enabledMockControlActions = setOf(
-                    MockControlAction.START,
-                    MockControlAction.ADD_POINT
-                ),
-                onStart = { },
-                onStop = { },
-                onTogglePause = { },
-                onAddCrosshairsPoint = { }
-            )
-        }
+    ThemePreview {
+        PrimaryMockLocationControls(
+            mockControlState = MockControlState()
+        )
     }
 }
