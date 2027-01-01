@@ -22,10 +22,12 @@ class ManageRoutesViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val savedRoutes = settingsManager.savedRoutesFlow.first()
+            val speedUnit = settingsManager.speedUnitValueFlow.first()
 
             _state.update {
                 it.copy(
-                    routes = savedRoutes
+                    routes = savedRoutes,
+                    speedUnit = speedUnit.speedUnit
                 )
             }
         }
