@@ -1,5 +1,8 @@
 package com.drew654.mocklocations.presentation.manage_routes
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,8 +24,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -96,6 +103,8 @@ internal fun ManageRoutesContent(
     onCopyRoute: () -> Unit = { },
     onDeleteRoute: () -> Unit = { }
 ) {
+    var animatePlacement by remember { mutableStateOf(false) }
+
     Scaffold(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.background)
@@ -135,11 +144,21 @@ internal fun ManageRoutesContent(
                 key = { it.name }
             ) { route ->
                 RouteListItem(
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier.animateItem(
+                        placementSpec = if (animatePlacement) {
+                            spring(
+                                stiffness = Spring.StiffnessMediumLow,
+                                visibilityThreshold = IntOffset.VisibilityThreshold
+                            )
+                        } else {
+                            null
+                        }
+                    ),
                     route = route,
                     speedUnit = state.speedUnit,
                     isExpanded = route.name == state.selectedRouteName,
                     onClick = {
+                        animatePlacement = false
                         if (route.name == state.selectedRouteName) {
                             onRouteDeselected()
                         } else {
@@ -147,18 +166,22 @@ internal fun ManageRoutesContent(
                         }
                     },
                     onUpClicked = {
+                        animatePlacement = true
                         onRouteMovedUp()
                     },
                     onDownClicked = {
+                        animatePlacement = true
                         onRouteMovedDown()
                     },
                     onEditClicked = {
                         onEditClicked(route.name)
                     },
                     onCopyClicked = {
+                        animatePlacement = true
                         onCopyRoute()
                     },
                     onDeleteClicked = {
+                        animatePlacement = true
                         onDeleteRoute()
                     }
                 )
