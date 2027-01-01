@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.drew654.mocklocations.presentation.NoRippleInteractionSource
 import com.drew654.mocklocations.presentation.ui.theme.DayNightPreviews
 import com.drew654.mocklocations.presentation.ui.theme.ThemePreview
+import kotlinx.coroutines.android.awaitFrame
 
 @Composable
 fun NamingRouteDialogBody(
@@ -42,6 +43,7 @@ fun NamingRouteDialogBody(
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
+        awaitFrame()
         focusRequester.requestFocus()
     }
 

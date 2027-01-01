@@ -36,6 +36,7 @@ import com.drew654.mocklocations.presentation.toTrimmedString
 import com.drew654.mocklocations.presentation.ui.theme.DayNightDevicePreviews
 import com.drew654.mocklocations.presentation.ui.theme.DayNightTabletPreviews
 import com.drew654.mocklocations.presentation.ui.theme.DeviceThemePreview
+import kotlinx.coroutines.android.awaitFrame
 
 @Composable
 fun LocationUpdateDelayDialog(
@@ -70,6 +71,7 @@ fun LocationUpdateDelayDialog(
             }
 
             LaunchedEffect(Unit) {
+                awaitFrame()
                 focusRequester.requestFocus()
             }
 

@@ -14,19 +14,27 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.drew654.mocklocations.presentation.NoRippleInteractionSource
 import com.drew654.mocklocations.presentation.ui.theme.DayNightDevicePreviews
 import com.drew654.mocklocations.presentation.ui.theme.DeviceThemePreview
+import kotlinx.coroutines.android.awaitFrame
 
 @Composable
 fun RenameRouteDialog(
@@ -36,14 +44,26 @@ fun RenameRouteDialog(
     onDismiss: () -> Unit = { },
     onConfirm: () -> Unit = { },
 ) {
-    val focusRequester = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
-
     Dialog(
         onDismissRequest = {
             onDismiss()
         }
     ) {
+        val focusRequester = remember { FocusRequester() }
+        val focusManager = LocalFocusManager.current
+        var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+            mutableStateOf(
+                TextFieldValue(
+                    text = routeName,
+                    selection = TextRange(routeName.length)
+                )
+            )
+        }
+
+        LaunchedEffect(Unit) {
+            awaitFrame()
+            focusRequester.requestFocus()
+        }
         Card {
             Column(
                 modifier = Modifier
@@ -57,14 +77,17 @@ fun RenameRouteDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Save Route",
+                    text = "Rename Route",
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(16.dp)
                 )
 
                 OutlinedTextField(
-                    value = routeName,
-                    onValueChange = { onRouteNameChange(it) },
+                    value = textFieldValue,
+                    onValueChange = { newValue ->
+                        textFieldValue = newValue
+                        onRouteNameChange(newValue.text)
+                    },
                     label = { Text("Route name") },
                     modifier = Modifier
                         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
@@ -78,7 +101,7 @@ fun RenameRouteDialog(
                     ),
                     keyboardActions = KeyboardActions(
                         onDone = {
-                            if (routeName.isNotBlank()) {
+                            if (textFieldValue.text.isNotBlank()) {
                                 onConfirm()
                             }
                         }
