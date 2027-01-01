@@ -101,7 +101,8 @@ class ManageRoutesViewModel @Inject constructor(
         _state.update {
             it.copy(
                 routes = updatedRoutes,
-                editRouteName = null
+                editRouteName = null,
+                selectedRouteName = updatedRoute.name
             )
         }
 
@@ -134,7 +135,7 @@ class ManageRoutesViewModel @Inject constructor(
         val routes = state.value.routes.toMutableList()
         val routeToDelete = routes.find { it.name == selectedName } ?: return
         val updatedRoutes = routes.minus(routeToDelete)
-        _state.update { it.copy(routes = updatedRoutes) }
+        _state.update { it.copy(routes = updatedRoutes, selectedRouteName = null) }
         viewModelScope.launch {
             settingsManager.replaceRoutes(updatedRoutes)
         }

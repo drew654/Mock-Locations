@@ -92,9 +92,9 @@ class ManageRoutesViewModelTest {
         every { settingsManager.savedRoutesFlow } returns flowOf(sampleRoutes)
         viewModel = ManageRoutesViewModel(settingsManager)
 
-        val index = "Route 1"
-        viewModel.setSelectedRoute(index)
-        assertEquals(index, viewModel.state.value.selectedRouteName)
+        val routeName = "Route 1"
+        viewModel.setSelectedRoute(routeName)
+        assertEquals(routeName, viewModel.state.value.selectedRouteName)
     }
 
     @Test
@@ -196,7 +196,10 @@ class ManageRoutesViewModelTest {
         assertEquals(sampleRoutes[0], viewModel.state.value.routes[0])
         assertEquals(sampleRoutes[1], viewModel.state.value.routes[1])
         assertEquals(sampleRoutes[2], viewModel.state.value.routes[2])
-        assertEquals(sampleRoutes[2].copy(name = "Copy of Route 3"), viewModel.state.value.routes[3])
+        assertEquals(
+            sampleRoutes[2].copy(name = "Copy of Route 3"),
+            viewModel.state.value.routes[3]
+        )
         assertEquals(sampleRoutes[3], viewModel.state.value.routes[4])
         assertEquals(sampleRoutes[4], viewModel.state.value.routes[5])
     }
@@ -253,5 +256,81 @@ class ManageRoutesViewModelTest {
         assertEquals(sampleRoutes[2].copy(name = copyName), viewModel.state.value.routes[5])
         assertEquals(sampleRoutes[3], viewModel.state.value.routes[6])
         assertEquals(sampleRoutes[4], viewModel.state.value.routes[7])
+    }
+
+    @Test
+    fun `onEditClicked sets route name`() {
+        every { settingsManager.savedRoutesFlow } returns flowOf(sampleRoutes)
+        viewModel = ManageRoutesViewModel(settingsManager)
+
+        val routeName = "Route 1"
+        viewModel.onEditClicked(routeName)
+
+        assertEquals(routeName, viewModel.state.value.editRouteName)
+    }
+
+    @Test
+    fun `onRouteNameChanged changes route name`() {
+        every { settingsManager.savedRoutesFlow } returns flowOf(sampleRoutes)
+        viewModel = ManageRoutesViewModel(settingsManager)
+
+        val routeName = "Route 1"
+        viewModel.onRouteNameChanged(routeName)
+
+        assertEquals(routeName, viewModel.state.value.editRouteName)
+    }
+
+    @Test
+    fun `onRouteRenameDismissed sets editRouteName to null`() {
+        every { settingsManager.savedRoutesFlow } returns flowOf(sampleRoutes)
+        viewModel = ManageRoutesViewModel(settingsManager)
+
+        viewModel.onEditClicked("Route 1")
+
+        viewModel.onRouteRenameDismissed()
+
+        assertNull(viewModel.state.value.editRouteName)
+    }
+
+    @Test
+    fun `onRouteRenameConfirmed renames route`() {
+        every { settingsManager.savedRoutesFlow } returns flowOf(sampleRoutes)
+        viewModel = ManageRoutesViewModel(settingsManager)
+
+        viewModel.setSelectedRoute("Route 1")
+        viewModel.onEditClicked("Route 1")
+        viewModel.onRouteNameChanged("Route 1 renamed")
+        viewModel.onRouteRenameConfirmed()
+
+        val expectedNewRouteNames =
+            listOf("Route 1 renamed", "Route 2", "Route 3", "Route 4", "Route 5")
+        assertEquals(expectedNewRouteNames, viewModel.state.value.routes.map { it.name })
+    }
+
+    @Test
+    fun `onRouteRenameConfirmed keeps route selected`() {
+        every { settingsManager.savedRoutesFlow } returns flowOf(sampleRoutes)
+        viewModel = ManageRoutesViewModel(settingsManager)
+
+        viewModel.setSelectedRoute("Route 1")
+        viewModel.onEditClicked("Route 1")
+        viewModel.onRouteNameChanged("Route 1 renamed")
+        viewModel.onRouteRenameConfirmed()
+
+        assertEquals("Route 1 renamed", viewModel.state.value.selectedRouteName)
+    }
+
+    @Test
+    fun `deleteRoute deletes the correct route`() {
+        every { settingsManager.savedRoutesFlow } returns flowOf(sampleRoutes)
+        viewModel = ManageRoutesViewModel(settingsManager)
+
+        viewModel.setSelectedRoute("Route 2")
+        viewModel.deleteRoute()
+
+        assertEquals(4, viewModel.state.value.routes.size)
+        assertFalse(viewModel.state.value.routes.map { it.name }.contains("Route 2"))
+        assertNull(viewModel.state.value.selectedRouteName)
+        assertNull(viewModel.state.value.editRouteName)
     }
 }
