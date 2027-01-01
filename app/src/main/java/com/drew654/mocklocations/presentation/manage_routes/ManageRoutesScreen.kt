@@ -192,7 +192,11 @@ internal fun ManageRoutesContent(
     if (state.editRouteName != null) {
         RenameRouteDialog(
             routeName = state.editRouteName,
-            isSaveRouteEnabled = state.routes.map { it.name }.contains(state.editRouteName).not(),
+            isSaveRouteEnabled = state.editRouteName.isNotBlank() &&
+                    state.routes.none {
+                        it.name == state.editRouteName &&
+                                it.name != state.selectedRouteName
+                    },
             onRouteNameChange = { name ->
                 onRouteNameChanged(name)
             },
