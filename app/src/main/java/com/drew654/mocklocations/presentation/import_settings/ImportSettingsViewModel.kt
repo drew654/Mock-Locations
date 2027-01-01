@@ -12,6 +12,7 @@ import com.drew654.mocklocations.domain.model.ImportSettingsState
 import com.drew654.mocklocations.repository.ExportRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -26,6 +27,7 @@ class ImportSettingsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _state = MutableStateFlow(ImportSettingsState())
     val state = _state.asStateFlow()
+    private var importSummaryJob: Job? = null
 
     fun setImportUri(uri: Uri?) {
         _state.update { it.copy(importUri = uri) }
@@ -35,7 +37,9 @@ class ImportSettingsViewModel @Inject constructor(
     }
 
     private fun refreshImportSummary(uri: Uri) {
-        viewModelScope.launch {
+        importSummaryJob?.cancel()
+
+        importSummaryJob = viewModelScope.launch {
             try {
                 val json = withContext(Dispatchers.IO) {
                     exportRepository.readJsonFromUri(application, uri)
