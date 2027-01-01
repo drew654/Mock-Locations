@@ -27,7 +27,7 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = 18
-        versionName = "0.5.0-alpha.1"
+        versionName = "0.5.0"
 
         val localProperties = Properties()
         val localPropertiesFile = rootProject.file("local.properties")
